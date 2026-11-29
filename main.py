@@ -27,45 +27,40 @@ class Player:
 
 # Nazwy rang
 RankNames = [
-    "Drewno 1", "Drewno 2", "Drewno 3", "Brąz 1", "Brąz 2", "Brąz 3",
-    "Srebro 1", "Srebro 2", "Srebro 3", "Złoto 1", "Złoto 2", "Złoto 3",
-    "Platyna 1", "Platyna 2", "Platyna 3", "Szmaragd 1", "Szmaragd 2", "Szmaragd 3",
-    "Szafir 1", "Szafir 2", "Szafir 3", "Rubin 1", "Rubin 2", "Rubin 3",
-    "Diament 1", "Diament 2", "Diament 3", "Legenda"
+    "Drewno 1", "Drewno 2", "Drewno 3", "Drewno 4", "Drewno 5",
+    "Srebro 1", "Srebro 2", "Srebro 3", "Srebro 4", "Srebro 5",
+    "Złoto 1", "Złoto 2", "Złoto 3", "Złoto 4", "Złoto 5",
+    "Platyna 1", "Platyna 2", "Platyna 3", "Platyna 4", "Platyna 5",
+    "Bursztyn 1", "Bursztyn 2", "Bursztyn 3", "Bursztyn 4", "Bursztyn 5",
+    "Diament 1", "Diament 2", "Diament 3", "Diament 4", "Diament 5"
 ]
 
 # Progi punktowe dla każdej rangi
 RankThresholds = [
-    0, 50, 100, 175, 250, 325, 425, 525, 625, 750, 875, 1000,
-    1150, 1300, 1450, 1625, 1800, 1975, 2175, 2375, 2575, 2800,
-    3025, 3250, 3500, 3750, 4000, 999999
+    0, 100, 200, 300, 400,
+    500, 600, 700, 800, 900,
+    1000, 1100, 1200, 1300, 1400,
+    1550, 1700, 1850, 2000, 2150,
+    2300, 2450, 2600, 2750, 2900,
+    3100, 3300, 3500, 3700, 4000
 ]
 
-# TARCZA: Współczynnik straty, rosnący co 3 rangi, używana do zmniejszenia utraty punktów
-Shields = [0.1] * 3 + [0.2] * 3 + [0.3] * 3 + [0.4] * 3 + [0.5] * 3 + [0.6] * 3 + [0.7] * 3 + [0.8] * 3 + [0.9] * 3 + [1.0]
+# TARCZA: Współczynnik straty (1 - % ochrony), stały w obrębie dywizji
+Shields = [0.5] * 5 + [0.6] * 5 + [0.7] * 5 + [0.8] * 5 + [0.9] * 5 + [1.0] * 5
 
-WorseWin = [50, 46, 42, 39, 36, 33, 31, 29, 27, 26, 25]  # Punkty za wygraną z gorszym graczem
-BetterWin = [50, 55, 60, 65, 70, 75, 85, 95, 105, 115, 125]  # Punkty za wygraną z lepszym graczem
-BetterLose = [-50, -55, -60, -65, -70, -75, -85, -95, -105, -115, -125]  # Punkty stracone przy przegranej z lepszym graczem
-WorseLose = [-50, -45, -40, -35, -30, -25, -22, -19, -16, -13, -10]  # Punkty stracone przy przegranej z gorszym graczem
+WorseWin = [50, 47, 44, 41, 38, 35, 32, 29, 26, 23, 20, 17, 14, 11, 8, 5]  # Punkty za wygraną z gorszym graczem
+BetterWin = [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125]  # Punkty za wygraną z lepszym graczem
+BetterLose = [-50, -55, -60, -65, -70, -75, -80, -85, -90, -95, -100, -105, -110, -115, -120, -125]  # Punkty stracone przy przegranej z gorszym graczem
+WorseLose = [-50, -47, -44, -41, -38, -35, -32, -29, -26, -23, -20, -17, -14, -11, -8, -5]  # Punkty stracone przy przegranej z lepszym graczem
 
 # OPADANIE: Odejmowanie punktów nieaktywnym graczom
 _DECAY_DEDUCTIONS = [1, 2, 3, 4, 5]
-_DECAY_THRESHOLDS = [6, 12, 18, 24, 28]
+_DECAY_THRESHOLDS = [10, 15, 20, 25, 30]
 
 DBPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "liga.json")
 
 def get_player_rank(points):
     return bisect.bisect_right(RankThresholds, points)
-
-def duel_win_bonus(racers):
-    if racers <= 6:
-        return 3
-    if racers <= 12:
-        return 2
-    if racers > 12:
-        return 1
-    return 0
 
 def calculate_points(players, racers, multiplier):
     def adjust_points_for_no_outcome(player, rank):
@@ -84,16 +79,14 @@ def calculate_points(players, racers, multiplier):
         races_before = player.races
         is_last_placement = (player.outcome > 0 and races_before == 4)
         if player.outcome == 0:
-            if player.races >= 5:
-                adjust_points_for_no_outcome(player, my_rank)
-            else:
-                player.points_after = player.points
+            # Zanikanie dotyczy również graczy w trakcie kalibracji
+            adjust_points_for_no_outcome(player, my_rank)
         else:
             effective_multiplier = multiplier * (2 if races_before < 5 or is_last_placement else 1)
             duel_points = [
                 rank_diff_points(
                     player.outcome, opponent,
-                    min(abs(get_player_rank(opponent.points) - my_rank), 10),
+                    min(abs(get_player_rank(opponent.points) - my_rank), 15),
                     my_rank, get_player_rank(opponent.points)
                 )
                 for opponent in players if opponent.outcome != 0 and player.outcome != opponent.outcome
@@ -112,7 +105,7 @@ def calculate_points(players, racers, multiplier):
                 and player.outcome != opponent.outcome
                 and player.outcome < opponent.outcome
             )
-            bonus = wins * duel_win_bonus(racers)
+            bonus = wins
             player.points_after = max(player.points + int(change) + bonus, player.min_points, 0)
 
 def load_players_from_json(filepath):
@@ -292,8 +285,15 @@ class ResultSimulationDialog(Gtk.Dialog):
                 diff_str = f"+{diff}" if diff >= 0 else str(diff)
 
                 # Obliczanie punktów potrzebnych do awansu
-                next_rank_threshold = RankThresholds[get_player_rank(player.points_after)]
-                points_to_promotion = max(0, next_rank_threshold - player.points_after)
+                new_rank_index = get_player_rank(player.points_after)
+                next_rank_threshold = (
+                    RankThresholds[new_rank_index]
+                    if new_rank_index < len(RankThresholds) else None
+                )
+                points_to_promotion = (
+                    max(0, next_rank_threshold - player.points_after)
+                    if next_rank_threshold is not None else 0
+                )
 
                 # Określenie statusu
                 if get_player_rank(player.points_after) > get_player_rank(player.points):
@@ -401,11 +401,14 @@ class PlayerTable(Gtk.Window):
             sim_dialog = ResultSimulationDialog(self, self.players, self.multiplier)
             sim_response = sim_dialog.run()
             if sim_response == Gtk.ResponseType.OK:
-                # Dodaj +1 do liczby wyścigów dla graczy, którzy brali udział w symulacji
+                # Najpierw oblicz punkty z licznikiem wyścigów sprzed wyścigu,
+                # aby 5. wyścig nadal podlegał kalibracji (x2, tarcza wyłączona).
+                self.update_points()
+                # Dopiero po obliczeniu zwiększ licznik wyścigów i zaktualizuj rekord.
                 for player in self.players:
                     if player.outcome > 0:
                         player.races += 1
-                self.update_points()
+                        player.update_peak()
                 self.save_to_json()
                 self.revert_button.set_sensitive(True)
             sim_dialog.destroy()
